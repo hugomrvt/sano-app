@@ -1,0 +1,39 @@
+name: Bug report
+description: Something in Sano doesn't work as expected
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what you saw instead.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Sano version
+      description: Sano ▸ About Sano
+      placeholder: "1.0"
+    validations:
+      required: true
+  - type: input
+    id: mac
+    attributes:
+      label: Mac and macOS version
+      description: Apple menu ▸ About This Mac
+      placeholder: "MacBook Pro 14-inch, M2 Max, macOS 26.2"
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open the Sensors pane
+        2. …
+  - type: textarea
+    id: logs
+    attributes:
+      label: Crash report or screenshot
+      description: For crashes, attach the newest Sano report from Console ▸ Crash Reports. Remove anything you don't want to share.

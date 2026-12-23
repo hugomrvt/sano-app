@@ -1,0 +1,41 @@
+# Swift Package Manager
+.build/
+Package.resolved
+*.xcodeproj
+*.xcworkspace
+.swiftpm/
+# xcodegen-generated (source of truth is project.yml)
+*.generated.plist
+
+# Build artifact
+Sano.app/
+
+# macOS
+.DS_Store
+
+# Local tooling state
+.omc/
+.planning/
+.claude/
+
+# Runtime data (telemetry stores live in ~/Library/Application Support/Sano)
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+history.json
+
+# xcodebuild DerivedData (build-app.sh)
+.build-xcode/
+# local signing team (build-app.sh)
+signing.env
+
+# demo render artifacts
+demo/_frames/
+demo/*.mp4
+demo/*.webm
+demo/.playwright-mcp/
+
+# soak harness logs
+.soak-logs/
+dist/
+.build-release/

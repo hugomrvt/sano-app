@@ -1,0 +1,138 @@
+name: Sano
+options:
+  bundleIdPrefix: at.mourlev
+  createIntermediateGroups: true
+  deploymentTarget:
+    macOS: "14.0"
+
+# 0-signing-identity profile. Both targets compile + link unsigned; the embedded appex is
+# unsigned (graceful: app runs, widget code-complete but not gallery-discoverable).
+settings:
+  base:
+    SWIFT_VERSION: "6.0"                 # selects Swift 6 LANGUAGE MODE (== swiftLanguageMode .v6)
+    MACOSX_DEPLOYMENT_TARGET: "14.0"
+    ALWAYS_SEARCH_USER_PATHS: NO
+    ENABLE_HARDENED_RUNTIME: NO
+    DEAD_CODE_STRIPPING: YES
+    CODE_SIGNING_ALLOWED: NO
+    CODE_SIGNING_REQUIRED: NO
+    CODE_SIGN_IDENTITY: "-"
+    CODE_SIGN_STYLE: Manual
+    DEVELOPMENT_TEAM: ""
+
+# Reuse the existing root Package.swift as a local package; consume only SanoCore.
+packages:
+  SanoCore:
+    path: .
+
+targets:
+
+  # ---- Main menu-bar app (LSUIElement agent) ----
+  Sano:
+    type: application
+    platform: macOS
+    sources:
+      - path: Sources/Sano/Views
+      - path: Sources/Sano/Intents
+      - path: Sources/Sano/SanoApp.swift
+      # launchd plist for the privileged fan helper, next to its executable (SMAppService.daemon).
+      - path: Sources/SanoFanHelper/at.mourlev.Sano.FanHelper.plist
+        buildPhase:
+          copyFiles:
+            destination: wrapper
+            subpath: Contents/Library/LaunchDaemons
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: at.mourlev.sano
+        INFOPLIST_FILE: Info.plist                     # existing plist: LSUIElement=YES
+        CODE_SIGN_ENTITLEMENTS: Sources/Sano/Sano.entitlements
+    dependencies:
+      - package: SanoCore
+        product: SanoCore
+      - target: SanoWidget                          # embeds .appex into Contents/PlugIns
+      - target: SanoFanHelper                       # root daemon; inert unless built signed (build-app.sh)
+        embed: true
+        codeSign: true
+        copy:
+          destination: wrapper
+          subpath: Contents/Library/LaunchDaemons
+      - sdk: AppKit.framework
+      - sdk: IOKit.framework                            # re-declared (static lib link safety)
+      - sdk: DiskArbitration.framework                  # DiskProvider: static Core doesn't propagate sys frameworks
+      - sdk: CoreWLAN.framework                         # detailed Wi-Fi (CWInterface); IOReport stays a runtime dlopen, never linked
+      - sdk: libsqlite3.tbd
+      - sdk: FoundationModels.framework                 # Insights pane (Apple Intelligence); weak: macOS 26+, app targets 14
+        weak: true
+
+  # ---- WidgetKit app extension (.appex) ----
+  SanoWidget:
+    type: app-extension
+    platform: macOS
+    sources:
+      - path: Sources/SanoWidget
+    info:
+      path: Sources/SanoWidget/Info.generated.plist
+      properties:
+        CFBundleDisplayName: Sano
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: at.mourlev.sano.widget
+        PRODUCT_NAME: SanoWidget
+        SKIP_INSTALL: YES
+        CODE_SIGN_ENTITLEMENTS: Sources/SanoWidget/SanoWidget.entitlements
+    dependencies:
+      - package: SanoCore
+        product: SanoCore
+      - sdk: IOKit.framework                            # static Core doesn't propagate sys libs
+      - sdk: DiskArbitration.framework
+      - sdk: CoreWLAN.framework                         # SanoCore links it; re-declared for the static-link boundary
+      - sdk: libsqlite3.tbd
+
+  # ---- Privileged fan-control daemon (plain Mach-O, launched by launchd as root) ----
+  # Always built + embedded, but only reachable in a signed build: the app registers it
+  # solely when compiled with SANO_SIGNED_HELPER, and the daemon itself refuses to
+  # run without a Team ID in its signature.
+  SanoFanHelper:
+    type: tool
+    platform: macOS
+    sources:
+      - path: Sources/SanoFanHelper
+        excludes:
+          - "*.plist"
+      - path: Sources/Sano/Services/PrivilegedHelperXPC.swift   # shared XPC contract
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: at.mourlev.Sano.FanHelper
+        PRODUCT_NAME: at.mourlev.Sano.FanHelper    # == launchd label / BundleProgram
+        PRODUCT_MODULE_NAME: SanoFanHelper
+        # A bare Mach-O has no bundle: embed an Info.plist section so the code-signing
+        # identifier is the bundle id (codesign would otherwise derive "at.mourlev.Sano"
+        # from the file name).
+        GENERATE_INFOPLIST_FILE: YES
+        CREATE_INFOPLIST_SECTION_IN_BINARY: YES
+        SKIP_INSTALL: YES
+    dependencies:
+      - sdk: IOKit.framework
+
+# Explicit shared schemes so `xcodebuild -scheme Sano` deterministically resolves to
+# the native `type:application` target (and embeds the appex), never to a package's
+# auto-generated scheme. The SPM executable target is named `SanoApp` to avoid the
+# name collision that previously made the "Sano" scheme build a bare CLI binary.
+schemes:
+  Sano:
+    build:
+      targets:
+        Sano: all
+        SanoWidget: all
+    run:
+      config: Debug
+    archive:
+      config: Release
+  SanoWidget:
+    build:
+      targets:
+        SanoWidget: all
+    run:
+      config: Debug

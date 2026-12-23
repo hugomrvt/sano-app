@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <!-- Must equal PrivilegedFanBackend.machServiceName / main.swift machServiceName. -->
+    <key>Label</key>
+    <string>at.mourlev.Sano.FanHelper</string>
+    <!-- Relative to the app bundle (SMAppService.daemon). -->
+    <key>BundleProgram</key>
+    <string>Contents/Library/LaunchDaemons/at.mourlev.Sano.FanHelper</string>
+    <key>MachServices</key>
+    <dict>
+        <key>at.mourlev.Sano.FanHelper</key>
+        <true/>
+    </dict>
+</dict>
+</plist>
